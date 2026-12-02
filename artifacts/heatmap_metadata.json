@@ -1,0 +1,40 @@
+{
+  "study_area": "Benguet, Philippines",
+  "model_name": "MaxEnt_L2LogReg",
+  "features": [
+    "elevation_m",
+    "slope_deg",
+    "aspect_sin",
+    "aspect_cos",
+    "cloud_freq_pct",
+    "bio_13",
+    "bio_18",
+    "bio_3",
+    "bio_4",
+    "bio_7",
+    "lulc23_1",
+    "lulc23_11",
+    "lulc23_2",
+    "lulc23_5",
+    "lulc23_7",
+    "lulc23_8",
+    "lulc_changed",
+    "forest_loss_18_23",
+    "built_gain_18_23",
+    "soil_ph",
+    "soil_soc_gkg",
+    "soil_n_gkg",
+    "soil_clay_pct",
+    "log_dist_road",
+    "log_dist_building"
+  ],
+  "optimal_tss_threshold": 0.4164,
+  "grid_spacing_m": 500,
+  "total_grid_cells": 10227,
+  "risk_tier_area_pct": {
+    "Low": 80.44,
+    "Very High": 8.85,
+    "Moderate": 6.68,
+    "High": 4.03
+  }
+}

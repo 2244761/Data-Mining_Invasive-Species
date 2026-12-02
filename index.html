@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Benguet Invasive Alien Shrub Susceptibility Heatmap</title>
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="app">
+    <div id="map" role="application" aria-label="Benguet Invasive Alien Shrub Susceptibility Map"></div>
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" role="status" aria-live="polite">
+      <div class="loader-card">
+        <div class="spinner" aria-hidden="true"></div>
+        <div class="loader-text">
+          <strong id="loader-title">Running Client-Side Model Inference</strong>
+          <span id="loader-subtitle">Loading Benguet 500 m lattice &amp; MaxEnt L2 weights…</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Collapsible Floating Left Control Panel -->
+    <aside id="control-panel" class="floating-panel" aria-label="Map Filters">
+      <div class="panel-header">
+        <div class="panel-heading">
+          <h1 id="study-title">Benguet Shrub Susceptibility</h1>
+          <p id="model-subtitle">MaxEnt_L2LogReg · 500 m Grid</p>
+        </div>
+        <button
+          type="button"
+          id="collapse-btn"
+          class="icon-btn"
+          title="Collapse filter panel"
+          aria-expanded="true"
+          aria-controls="panel-body"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+        </button>
+      </div>
+
+      <div id="panel-body" class="panel-body">
+        <!-- 1. Minimum Susceptibility Probability Slider -->
+        <section class="control-group">
+          <div class="control-label-row">
+            <label for="min-prob-slider" class="control-label">Min. Susceptibility Prob.</label>
+            <div class="prob-readout-wrap">
+              <output id="min-prob-output" for="min-prob-slider" class="prob-badge">0.416</output>
+              <button type="button" id="reset-tss-btn" class="tss-pill" title="Reset to optimal TSS threshold">
+                TSS
+              </button>
+            </div>
+          </div>
+          <input
+            type="range"
+            id="min-prob-slider"
+            min="0"
+            max="1"
+            step="0.001"
+            value="0.416"
+          />
+          <div class="slider-ticks">
+            <button type="button" class="tick-link" id="show-all-prob-btn" title="Set minimum probability to 0.00">0.00 (All)</button>
+            <span id="tss-tick-label">TSS: 0.416</span>
+            <span>1.00</span>
+          </div>
+        </section>
+
+        <!-- 2. Risk Tier Filter Checkboxes -->
+        <section class="control-group">
+          <div class="control-label-row">
+            <span class="control-label">Risk Tiers</span>
+            <span id="visible-cells-summary" class="subtle-meta">— cells</span>
+          </div>
+          <div class="tier-list" role="group" aria-label="Risk tier filters">
+            <label class="tier-item">
+              <input type="checkbox" class="tier-checkbox" value="Low" checked />
+              <span class="tier-swatch swatch-low" aria-hidden="true"></span>
+              <span class="tier-name">Low</span>
+              <span class="tier-range">&lt; 0.25</span>
+              <span class="tier-count" data-tier-count="Low">0</span>
+            </label>
+            <label class="tier-item">
+              <input type="checkbox" class="tier-checkbox" value="Moderate" checked />
+              <span class="tier-swatch swatch-moderate" aria-hidden="true"></span>
+              <span class="tier-name">Moderate</span>
+              <span class="tier-range">0.25–0.50</span>
+              <span class="tier-count" data-tier-count="Moderate">0</span>
+            </label>
+            <label class="tier-item">
+              <input type="checkbox" class="tier-checkbox" value="High" checked />
+              <span class="tier-swatch swatch-high" aria-hidden="true"></span>
+              <span class="tier-name">High</span>
+              <span class="tier-range">0.50–0.75</span>
+              <span class="tier-count" data-tier-count="High">0</span>
+            </label>
+            <label class="tier-item">
+              <input type="checkbox" class="tier-checkbox" value="Very High" checked />
+              <span class="tier-swatch swatch-very-high" aria-hidden="true"></span>
+              <span class="tier-name">Very High</span>
+              <span class="tier-range">&ge; 0.75</span>
+              <span class="tier-count" data-tier-count="Very High">0</span>
+            </label>
+          </div>
+        </section>
+
+        <!-- 3. Verified GBIF Shrub Sightings + Species Dropdown -->
+        <section class="control-group">
+          <label class="sightings-toggle-row" for="sightings-toggle">
+            <span class="sightings-label-wrap">
+              <span class="sighting-dot" aria-hidden="true"></span>
+              <span class="control-label">Verified GBIF Sightings</span>
+            </span>
+            <span class="sightings-right">
+              <span id="sightings-count-badge" class="subtle-meta">Hidden</span>
+              <input type="checkbox" id="sightings-toggle" />
+            </span>
+          </label>
+          <div id="species-filter-wrap" class="species-filter-wrap">
+            <label for="species-select" class="sr-only">Filter sightings by species</label>
+            <select id="species-select" class="species-select">
+              <option value="ALL">All Invasive Shrub Species</option>
+            </select>
+          </div>
+        </section>
+      </div>
+    </aside>
+
+    <!-- Button shown when control panel is collapsed -->
+    <button
+      type="button"
+      id="expand-btn"
+      class="floating-expand-btn hidden"
+      title="Expand filter panel"
+      aria-label="Expand filter panel"
+    >
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="9 18 15 12 9 6"></polyline>
+      </svg>
+      <span>Filters</span>
+    </button>
+
+    <!-- Top-Right Basemap Switcher & Static Artifact Downloads -->
+    <div id="top-right-controls" class="top-right-controls">
+      <div class="basemap-toggle floating-pill" role="group" aria-label="Basemap selection">
+        <button type="button" class="basemap-btn active" data-basemap="positron">
+          Positron
+        </button>
+        <button type="button" class="basemap-btn" data-basemap="satellite">
+          Satellite
+        </button>
+      </div>
+
+      <div class="export-links floating-pill" aria-label="Export static susceptibility rasters">
+        <a
+          href="./artifacts/07_benguet_susceptibility_map.png"
+          download="07_benguet_susceptibility_map.png"
+          class="export-link"
+          title="Download static susceptibility map (PNG)"
+        >
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          PNG
+        </a>
+        <span class="pill-divider" aria-hidden="true"></span>
+        <a
+          href="./artifacts/07_benguet_susceptibility_map.tif"
+          download="07_benguet_susceptibility_map.tif"
+          class="export-link"
+          title="Download susceptibility GeoTIFF raster"
+        >
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          GeoTIFF
+        </a>
+      </div>
+    </div>
+
+    <!-- Floating Green-to-Red Color Legend -->
+    <div id="legend-card" class="legend-card floating-panel" aria-label="Susceptibility color legend">
+      <div class="legend-header">
+        <span class="legend-title">Invasion Susceptibility</span>
+        <span class="legend-hint">Click grid cell for details</span>
+      </div>
+      <div class="legend-bar-wrap">
+        <div class="legend-gradient-bar"></div>
+        <div id="legend-cutoff-marker" class="legend-cutoff-marker" title="Current minimum probability filter"></div>
+      </div>
+      <div class="legend-stops">
+        <span>0.00</span>
+        <span>0.25</span>
+        <span>0.50</span>
+        <span>0.75</span>
+        <span>1.00</span>
+      </div>
+      <div class="legend-tiers">
+        <span>Low</span>
+        <span>Moderate</span>
+        <span>High</span>
+        <span>Very High</span>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
